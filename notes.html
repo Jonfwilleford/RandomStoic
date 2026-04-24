@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="description" content="Personal meditations journal.">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Meditations</title>
+        <link rel="stylesheet" href="styles.css">
+        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Raleway:wght@300;400&display=swap" rel="stylesheet">
+    </head>
+
+    <body class="notes-page">
+        <a href="index.html" id="back-link" aria-label="Back to quotes">&#8592; Back</a>
+
+        <h1 id="notes-title">Meditations</h1>
+
+        <div id="notes-compose">
+            <textarea id="notes-input" placeholder="Write your meditation..." aria-label="Meditation input" rows="5"></textarea>
+            <button class="gold-btn" id="notes-save">Save</button>
+        </div>
+
+        <div id="notes-list" aria-live="polite"></div>
+
+        <script>
+            const input = document.getElementById('notes-input');
+            const saveBtn = document.getElementById('notes-save');
+            const list = document.getElementById('notes-list');
+
+            function loadNotes() {
+                return JSON.parse(localStorage.getItem('stoicNotes') || '[]');
+            }
+
+            function saveNotes(notes) {
+                localStorage.setItem('stoicNotes', JSON.stringify(notes));
+            }
+
+            function renderNotes() {
+                const notes = loadNotes();
+                list.innerHTML = '';
+                if (notes.length === 0) {
+                    list.innerHTML = '<p id="notes-empty">Your meditations will appear here.</p>';
+                    return;
+                }
+                notes.slice().reverse().forEach((note, reversedIndex) => {
+                    const index = notes.length - 1 - reversedIndex;
+                    const entry = document.createElement('div');
+                    entry.className = 'note-entry fade-in';
+                    entry.innerHTML = `
+                        <p class="note-text">${escapeHtml(note.text)}</p>
+                        <div class="note-meta">
+                            <span class="note-date">${note.date}</span>
+                            <button class="note-delete" aria-label="Delete note" data-index="${index}">&#x2715;</button>
+                        </div>
+                    `;
+                    list.appendChild(entry);
+                });
+
+                list.querySelectorAll('.note-delete').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const notes = loadNotes();
+                        notes.splice(Number(btn.dataset.index), 1);
+                        saveNotes(notes);
+                        renderNotes();
+                    });
+                });
+            }
+
+            function escapeHtml(text) {
+                return text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;')
+                    .replace(/\n/g, '<br>');
+            }
+
+            saveBtn.addEventListener('click', () => {
+                const text = input.value.trim();
+                if (!text) return;
+                const notes = loadNotes();
+                notes.push({
+                    text,
+                    date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                });
+                saveNotes(notes);
+                input.value = '';
+                renderNotes();
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveBtn.click();
+            });
+
+            renderNotes();
+        </script>
+    </body>
+    <footer>Copyright Rebel Studios 2025</footer>
+</html>
